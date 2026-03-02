@@ -7,10 +7,12 @@ import (
 type AttrType string
 
 const (
-	AttrNormal   AttrType = "normal"
-	AttrTexCoord AttrType = "texcoord0"
-	AttrColor    AttrType = "color0"
-	AttrTangent  AttrType = "tangent"
+	AttrNormal      AttrType = "normal"
+	AttrTexCoord    AttrType = "texcoord0"
+	AttrColor       AttrType = "color0"
+	AttrTangent     AttrType = "tangent"
+	AttrSkinIndices AttrType = "skinIndex"
+	AttrSkinWeights AttrType = "skinWeight"
 )
 
 type Attr struct {
@@ -25,6 +27,7 @@ type Mesh struct {
 	Attrs    map[AttrType]Attr
 }
 
+// Func to 
 func new_mesh(vertices []float32, indices []int32, attrs ...Attr) (*Mesh, error) {
 	if len(vertices)%3 != 0 {
 		return nil, fmt.Errorf("Vertices must be multiple of 3, mesh could not be instantiated.")

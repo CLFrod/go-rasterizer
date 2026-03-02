@@ -2,6 +2,7 @@ package main
 
 import (
 	"bufio"
+	"fmt"
 	"io"
 	"log"
 	"os"
@@ -29,19 +30,55 @@ const (
 
 // A function to read an obj file
 // Currently ignores groups
-func read_obj(filepath string) (*Mesh, error) {
+func parse_obj(filepath string) (*Mesh, error) {
 	file, err := os.Open(filepath)
 	if err != nil {
 		log.Fatal(err)
 		return &Mesh{}, err
 	}
-	var reader *bufio.Reader = bufio.NewReader(file)
-	var positions []float32
-	var indices []int32
-
+	var reader *bufio.Reader = bufio.NewReaderSize(file, 1024*1024)
 	// TODO: Handle normals and tex_coords provided by the obj file.
 	//var normals []float32
 	//var tex_coords []float32
+	v_count := 0
+	f_count := 0
+	vn_count := 0
+	vt_count := 0
+	for {
+		bytes, err := reader.ReadBytes('\n')
+		if err == io.EOF {
+			break
+		}
+		if err != nil {
+			log.Fatal(err)
+			return nil, err
+		}
+		if bytes[0] == 'v' {
+			v_count++
+		}
+		if bytes[0] == 'f' {
+			f_count++
+		}
+		if string(bytes[0:1]) == "vn" {
+			vn_count++
+		}
+		if string(bytes[0:1]) == "vt" {
+			vt_count++
+		}
+
+	}
+	if v_count%3 != 0 {
+		return nil, fmt.Errorf("Positions list not divisible by 3, len: %d", v_count)
+	}
+	if vn_count%3 != 0 {
+		return nil, fmt.Errorf("Normals list not divisible by 3, len: %d", vn_count)
+	}
+	if (vt_count&1 != 0){
+		return nil, fmt.Errorf("Texture coordinates list not divisible by 2, len: %d", vt_count)
+	}
+	var positions []float32 = make([]float32, v_count)
+	var indices []int32 = make([]int32, f_count)
+	
 	for {
 		bytes, err := reader.ReadBytes('\n')
 		if err == io.EOF {
@@ -92,28 +129,33 @@ func read_obj(filepath string) (*Mesh, error) {
 			}
 			indices = append(indices, int32(f1)-1, int32(f2)-1, int32(f3)-1)
 		}
-		//if string(bytes[0:1]) == "vn" {
-		//	vn1, err := strconv.ParseFloat(string(split_line[1]), 32)
-		//	if err != nil {
-		//		return nil, err
-		//	}
-		//	vn2, err := strconv.ParseFloat(string(split_line[2]), 32)
-		//	if err != nil {
-		//		return nil, err
-		//	}
-		//}
-		//if string(bytes[0:1]) == "vt" {
-		//	vt1, err := strconv.ParseFloat(string(split_line[1]), 32)
-		//	if err != nil {
-		//		return nil, err
-		//	}
-		//	vt2, err := strconv.ParseFloat(string(split_line[2]), 32)
-		//	if err != nil {
-		//		return nil, err
-		//	}
-		//}
-
+		if string(bytes[0:1]) == "vn" {
+			vn1, err := strconv.ParseFloat(split_line[1], 32)
+			if err != nil {
+				return nil, err
+			}
+			vn2, err := strconv.ParseFloat(split_line[2], 32)
+			if err != nil {
+				return nil, err
+			}
+			vn3, err := strconv.ParseFloat(split_line[3], 32)
+			if err != nil {
+				return nil, err
+			}
+		
+		}
+		if string(bytes[0:1]) == "vt" {
+			vt1, err := strconv.ParseFloat(string(split_line[1]), 32)
+			if err != nil {
+				return nil, err
+			}
+			vt2, err := strconv.ParseFloat(string(split_line[2]), 32)
+			if err != nil {
+				return nil, err
+			}
+		}
 	}
+
 	mesh, err := new_mesh(positions, indices)
 	if err != nil {
 		return nil, err

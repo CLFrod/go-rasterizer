@@ -11,7 +11,36 @@ import (
 	"gonum.org/v1/gonum/mat"
 )
 
-type Camera struct {
+type CameraType string
+
+const (
+	PerpectiveType CameraType = "Perspective"
+	OrthoType      CameraType = "Orthographic"
+)
+
+type Camera interface {
+	get_view_mat() mat.Dense
+	get_pp_mat() mat.Dense
+	translate()
+	rotate()
+	look_at()
+	get_type() CameraType
+}
+
+type OrthoCamera struct {
+	pos vec3[float32]
+
+	// x: pitch
+	// y: yaw
+	// z: roll
+	orientation vec3[float32]
+	viewport_w  int
+	viewport_h  int
+	near        float32
+	far         float32
+}
+
+type PerspectiveCamera struct {
 	pos vec3[float32]
 
 	// x: pitch
@@ -27,8 +56,8 @@ type Camera struct {
 	tan_lookup_table []float64
 }
 
-func create_camera(x, y, z float32, viewport_w int, viewport_h int) Camera {
-	return Camera{pos: vec3[float32]{x, y, z}, orientation: vec3[float32]{0, 0, 0}, viewport_w: viewport_w, viewport_h: viewport_h, tan_lookup_table: createTanLookupTable()}
+func create_camera(x, y, z float32, viewport_w int, viewport_h int) PerspectiveCamera {
+	return PerspectiveCamera{pos: vec3[float32]{x, y, z}, orientation: vec3[float32]{0, 0, 0}, viewport_w: viewport_w, viewport_h: viewport_h, tan_lookup_table: createTanLookupTable()}
 }
 
 func radians(degrees float64) float64 {
@@ -70,20 +99,6 @@ func createTanLookupFile() error {
 	return write_err
 }
 
-func (cam *Camera) get_pp_mat() mat.Dense {
-	// TODO: finish this shit
-	f := 1 / cam.tan_lookup_table[cam.fov]
-	print(f)
-	var data []float64 = make([]float64, 12)
-	return *mat.NewDense(2, 3, data)
-}
-
-func (cam *Camera) translate(x, y, z float32) {
-	cam.pos.x += x
-	cam.pos.y += y
-	cam.pos.z += z
-}
-
 // Keeps angles between [-180, 180]
 func normalize_angle(angle float32) float32 {
 	angle_mod := math.Mod(float64(angle)+180, 360)
@@ -93,15 +108,31 @@ func normalize_angle(angle float32) float32 {
 	return float32(angle_mod - 180)
 }
 
-func (cam *Camera) rotate(x, y, z float32) {
+// TODO: Implement PerspectiveCamera and OrthographicCamera
+// use as reference
+func (cam *PerspectiveCamera) rotate(x, y, z float32) {
 	cam.orientation.x = normalize_angle((cam.orientation.x + x))
 	cam.orientation.y = normalize_angle((cam.orientation.y + y))
 	cam.orientation.z = normalize_angle((cam.orientation.z + z))
 }
 
-func (cam *Camera) set_fov(fov uint16) {
+func (cam *PerspectiveCamera) set_fov(fov uint16) {
 	if (fov > uint16(255)) || (fov < 1) {
 		return
 	}
 	cam.fov = uint16(fov)
+}
+
+func (cam *PerspectiveCamera) get_pp_mat() mat.Dense {
+	// TODO: finish this shit
+	f := 1 / cam.tan_lookup_table[cam.fov]
+	print(f)
+	var data []float64 = make([]float64, 12)
+	return *mat.NewDense(3, 3, data)
+}
+
+func (cam *PerspectiveCamera) translate(x, y, z float32) {
+	cam.pos.x += x
+	cam.pos.y += y
+	cam.pos.z += z
 }

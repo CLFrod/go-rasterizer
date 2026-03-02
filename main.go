@@ -3,6 +3,8 @@ package main
 import (
 	"github.com/hajimehoshi/ebiten/v2"
 	// "github.com/hajimehoshi/ebiten/v2/ebitenutil"
+
+	mgl "github.com/go-gl/mathgl/mgl32"
 )
 
 const (
@@ -22,9 +24,9 @@ func (g *Game) Draw(screen *ebiten.Image) {
 	frame := ebiten.NewImage(WI, HI)
 	pixels := make([]byte, 4*WI*HI)
 	//green := [4]byte{255, 255, 0, 255}
-	v0 := vec2[int]{200, 50}
-	v1 := vec2[int]{300, 224}
-	v2 := vec2[int]{100, 223}
+	v0 := mgl.Vec2{200, 50}
+	v1 := mgl.Vec2{300, 224}
+	v2 := mgl.Vec2{100, 223}
 
 	yMin, xMin, yMax, xMax := get_triangle_bbox(v0, v1, v2)
 	fill_triangle(v0, v1, v2, yMin, xMin, yMax, xMax, pixels, WI)
