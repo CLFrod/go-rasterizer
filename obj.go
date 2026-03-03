@@ -38,8 +38,6 @@ func parse_obj(filepath string) (*Mesh, error) {
 	}
 	var reader *bufio.Reader = bufio.NewReaderSize(file, 1024*1024)
 	// TODO: Handle normals and tex_coords provided by the obj file.
-	//var normals []float32
-	//var tex_coords []float32
 	v_count := 0
 	f_count := 0
 	vn_count := 0
@@ -65,7 +63,6 @@ func parse_obj(filepath string) (*Mesh, error) {
 		if string(bytes[0:1]) == "vt" {
 			vt_count++
 		}
-
 	}
 	if v_count%3 != 0 {
 		return nil, fmt.Errorf("Positions list not divisible by 3, len: %d", v_count)
@@ -73,12 +70,17 @@ func parse_obj(filepath string) (*Mesh, error) {
 	if vn_count%3 != 0 {
 		return nil, fmt.Errorf("Normals list not divisible by 3, len: %d", vn_count)
 	}
-	if (vt_count&1 != 0){
+	if vt_count&1 != 0 {
 		return nil, fmt.Errorf("Texture coordinates list not divisible by 2, len: %d", vt_count)
 	}
 	var positions []float32 = make([]float32, v_count)
-	var indices []int32 = make([]int32, f_count)
-	
+	var f_indices []int32 = make([]int32, f_count)
+	var normals []float32 = make([]float32, vn_count)
+	var tex_coords []float32 = make([]float32, vt_count)
+	v_count = 0
+	vn_count = 0
+	vt_count = 0
+	f_count = 0
 	for {
 		bytes, err := reader.ReadBytes('\n')
 		if err == io.EOF {
@@ -106,7 +108,10 @@ func parse_obj(filepath string) (*Mesh, error) {
 			if err != nil {
 				return nil, err
 			}
-			positions = append(positions, float32(v1), float32(v2), float32(v3))
+			positions[v_count+0] = float32(v1)
+			positions[v_count+1] = float32(v2)
+			positions[v_count+2] = float32(v3)
+			v_count += 3
 		}
 		// eventually consider the format where you can have 1/1/1 2/2/2 3/3/3 for each face mapped to vertex_index/tex_coord_index/normal_index
 		if bytes[0] == 'f' {
@@ -127,7 +132,10 @@ func parse_obj(filepath string) (*Mesh, error) {
 			if err != nil {
 				return nil, err
 			}
-			indices = append(indices, int32(f1)-1, int32(f2)-1, int32(f3)-1)
+			f_indices[f_count+0] = int32(f1) - 1
+			f_indices[f_count+1] = int32(f2) - 1
+			f_indices[f_count+1] = int32(f3) - 1
+			f_count += 3
 		}
 		if string(bytes[0:1]) == "vn" {
 			vn1, err := strconv.ParseFloat(split_line[1], 32)
@@ -142,7 +150,10 @@ func parse_obj(filepath string) (*Mesh, error) {
 			if err != nil {
 				return nil, err
 			}
-		
+			normals[vn_count+0] = float32(vn1)
+			normals[vn_count+1] = float32(vn2)
+			normals[vn_count+2] = float32(vn3)
+			vn_count += 3
 		}
 		if string(bytes[0:1]) == "vt" {
 			vt1, err := strconv.ParseFloat(string(split_line[1]), 32)
@@ -153,10 +164,13 @@ func parse_obj(filepath string) (*Mesh, error) {
 			if err != nil {
 				return nil, err
 			}
+			tex_coords[vt_count+0] = float32(vt1)
+			tex_coords[vt_count+1] = float32(vt2)
+			vt_count += 2
 		}
 	}
 
-	mesh, err := new_mesh(positions, indices)
+	mesh, err := new_mesh(positions, f_indices)
 	if err != nil {
 		return nil, err
 	}
